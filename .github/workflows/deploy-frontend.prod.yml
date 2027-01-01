@@ -48,6 +48,7 @@ jobs:
         working-directory: ./client
         env:
           API_URL: https://api.danda.studio
+          NEXT_PUBLIC_API_BASE_URL: https://api.danda.studio/api
           NEXT_PUBLIC_SITE_URL: https://danda.studio
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAD9IEU79BTCBB6ld
 

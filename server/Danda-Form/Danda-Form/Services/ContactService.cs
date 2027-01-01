@@ -14,11 +14,13 @@ namespace Danda_Form.Services
     {
         private readonly EmailSetting _emailSetting;
         private readonly IHostEnvironment _environment;
+        private readonly ILogger<ContactService> _logger;
 
-        public ContactService(IOptions<EmailSetting> emailOptions, IHostEnvironment environment)
+        public ContactService(IOptions<EmailSetting> emailOptions, IHostEnvironment environment, ILogger<ContactService> logger)
         {
             _emailSetting = emailOptions.Value;
             _environment = environment;
+            _logger = logger;
         }
 
         public async Task<SendContactResponse> SendContact(SendContactRequest request)
@@ -28,8 +30,6 @@ namespace Danda_Form.Services
             if (!ContactValidator.ValidateContactValue(request.ContactValue, out var addressError))
                 return new SendContactResponse { Success = false, Message = addressError };
 
-            var response = new SendContactResponse();
-
             //if (!_environment.IsProduction())
             //{
             //    response.Success = true;
@@ -37,20 +37,13 @@ namespace Danda_Form.Services
             //    return response;
             //}
 
-            var mailMessage = await SendEmailMessage(request);
+            if (!await SendEmailMessage(request))
+                return new SendContactResponse { Success = false, Message = "Не удалось отправить заявку. Попробуйте позже." };
 
-            if (string.IsNullOrEmpty(mailMessage))
-            {
-                response.Success = false;
-                response.Message = $"Email: {mailMessage}";
-            }
-
-            return response;
-
-
+            return new SendContactResponse { Success = true, Message = "Сообщение отправлено" };
         }
 
-        public async Task<string> SendEmailMessage(SendContactRequest request)
+        private async Task<bool> SendEmailMessage(SendContactRequest request)
         {
             try
             {
@@ -92,11 +85,12 @@ namespace Danda_Form.Services
                 }
 
                 await client.SendMailAsync(mailMessage);
-                return "OK";
+                return true;
             }
             catch (Exception ex)
             {
-                return ex.Message;
+                _logger.LogError(ex, "Не удалось отправить письмо с заявкой");
+                return false;
             }
         }
 
@@ -113,11 +107,11 @@ namespace Danda_Form.Services
             return
                 "<h2>Новая заявка</h2>" +
                 "<hr>" +
-                $"<b>Имя:</b> {request.Name}<br>" +
-                $"<b>Описание задачи:</b> {request.Description}<br>" +
-                $"<b>Бюджет:</b> {request.Budget}<br>" +
+                $"<b>Имя:</b> {WebUtility.HtmlEncode(request.Name)}<br>" +
+                $"<b>Описание задачи:</b> {WebUtility.HtmlEncode(request.Description)}<br>" +
+                $"<b>Бюджет:</b> {WebUtility.HtmlEncode(request.Budget)}<br>" +
                 $"<b>Способ связи:</b> {request.ContactType}<br>" +
-                $"<b>Контакт:</b> {request.ContactValue}<br>" +
+                $"<b>Контакт:</b> {WebUtility.HtmlEncode(request.ContactValue)}<br>" +
                 "<hr>" +
                 $"<b>Дата обращения:</b> {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
         }

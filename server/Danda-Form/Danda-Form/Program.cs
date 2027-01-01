@@ -25,7 +25,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigin", policy =>
     {
-        policy.WithOrigins("https://danda-olive.vercel.app", "https://danda-studio.com")
+        policy.WithOrigins("https://danda.studio", "https://danda-olive.vercel.app", "https://danda-studio.com")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();
