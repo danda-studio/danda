@@ -58,7 +58,7 @@ jobs:
           port: 22022
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: "client/.next/*,client/node_modules/*,client/public/*,client/package-lock.json,client/package.json"
+          source: "client/.next/*,client/node_modules/*,client/public/*,client/package-lock.json,client/package.json,client/next.config.ts"
           target: "/var/frontend/danda/"
           strip_components: 1
           rm: true
