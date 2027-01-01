@@ -7,7 +7,10 @@ import { Button } from "@/shared/ui/button";
 import { BoxiconsSend } from "@/shared/ui/icons/boxicons";
 import { TextField } from "@/shared/ui/text-field";
 import { TextareaField } from "@/shared/ui/textarea-field";
+import { sendContactRequest } from "../api/send-contact-request";
 import { BUDGET_OPTIONS, CONTACT_METHOD_OPTIONS, contactRequestSchema } from "../model/schema";
+
+const SUBMIT_ERROR_MESSAGE = "Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.";
 
 function formatFieldErrors(errors: unknown[]): string[] {
   return errors
@@ -31,6 +34,7 @@ function SelectablePill({ label, selected, onSelect }: { label: string; selected
 
 export function ContactRequestForm() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -44,10 +48,22 @@ export function ContactRequestForm() {
     validators: {
       onSubmit: contactRequestSchema,
     },
-    onSubmit: async ({ value }) => {
-      // Бэкенда пока нет — фиксируем заявку локально.
-      console.warn("contact request submitted", value);
-      setSubmitted(true);
+    onSubmit: async ({ value, formApi }) => {
+      setSubmitted(false);
+      setSubmitError(null);
+
+      try {
+        const response = await sendContactRequest(value);
+        if (!response.success) {
+          setSubmitError(response.message || SUBMIT_ERROR_MESSAGE);
+          return;
+        }
+        setSubmitted(true);
+        formApi.reset();
+      }
+      catch {
+        setSubmitError(SUBMIT_ERROR_MESSAGE);
+      }
     },
   });
 
@@ -181,6 +197,11 @@ export function ContactRequestForm() {
           </Button>
         )}
       </form.Subscribe>
+      {submitError && (
+        <p role="alert" className="w-full text-center font-(family-name:--font-manrope-sans) text-[0.875rem] text-red-600">
+          {submitError}
+        </p>
+      )}
     </form>
   );
 }
